@@ -6,7 +6,7 @@ on:
       reel_url:
         description: 'Instagram Reel URL to test'
         required: true
-        default: 'https://www.instagram.com/reel/DcA-mDesJWk/?utm_source=ig_web_copy_link&igsh=NTc4MTIwNjQ2YQ==&igsi=NTc4MTIwNjQ2YQ=='
+        default: 'https://www.instagram.com/reel/REPLACE_ME/'
 
 jobs:
   test-download:
@@ -20,6 +20,15 @@ jobs:
 
       - name: Show runner IP (for reference)
         run: curl -s https://api.ipify.org
+
+      - name: Dump metadata only (check caption/description fields)
+        run: |
+          yt-dlp -j "${{ github.event.inputs.reel_url }}" > metadata.json
+          echo "----- Caption/description field -----"
+          python3 -c "import json; d=json.load(open('metadata.json')); print(repr(d.get('description','MISSING')))"
+          echo "----- Other useful fields -----"
+          python3 -c "import json; d=json.load(open('metadata.json')); [print(k,':',d.get(k,'MISSING')) for k in ['title','uploader','like_count','comment_count','duration','timestamp','view_count']]"
+        continue-on-error: true
 
       - name: Attempt download
         run: |
@@ -35,3 +44,10 @@ jobs:
         with:
           name: test-download
           path: test.*
+
+      - name: Upload full metadata json
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-metadata
+          path: metadata.json
+        continue-on-error: true
