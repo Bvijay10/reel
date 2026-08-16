@@ -1,0 +1,37 @@
+name: Test Instagram yt-dlp Access
+
+on:
+  workflow_dispatch:
+    inputs:
+      reel_url:
+        description: 'Instagram Reel URL to test'
+        required: true
+        default: 'https://www.instagram.com/reel/DcA-mDesJWk/?utm_source=ig_web_copy_link&igsh=NTc4MTIwNjQ2YQ==&igsi=NTc4MTIwNjQ2YQ=='
+
+jobs:
+  test-download:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install yt-dlp and ffmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          pip install -U yt-dlp
+
+      - name: Show runner IP (for reference)
+        run: curl -s https://api.ipify.org
+
+      - name: Attempt download
+        run: |
+          yt-dlp -v "${{ github.event.inputs.reel_url }}" -o "test.%(ext)s"
+        continue-on-error: true
+
+      - name: List output files
+        run: ls -la
+
+      - name: Upload result as artifact (if successful)
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-download
+          path: test.*
